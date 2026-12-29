@@ -1,0 +1,4857 @@
+openapi: "3.0.2"
+info:
+  version: 1.0.0
+  title: spiffworkflow-backend
+  license:
+    name: LGPL
+servers:
+  - url: http://localhost:5000/v1.0
+# this is handled in flask now
+security: []
+
+paths:
+  /authentication-options:
+    get:
+      summary: Get available authentication options
+      description: Returns information about available authentication methods and configurations for this SpiffWorkflow instance
+      operationId: spiffworkflow_backend.routes.authentication_controller.authentication_options
+      tags:
+        - Authentication
+      responses:
+        "200":
+          description: List of authentication providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - uri
+                    - identifier
+                  properties:
+                    uri:
+                      type: string
+                      description: The authentication server URI
+                      example: "http://localhost:7000/openid"
+                    label:
+                      type: string
+                      description: Display label for the authentication method
+                      example: "internal openid"
+                    identifier:
+                      type: string
+                      description: Unique identifier for this authentication method
+                      example: "default"
+  /login:
+    parameters:
+      - name: authentication_identifier
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: redirect_url
+        in: query
+        required: false
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdQuery"
+      - name: task_guid
+        in: query
+        required: false
+        schema:
+          type: string
+    get:
+      summary: Initiate login flow
+      description: Redirects to the authentication server to begin the login process. After successful authentication, the user will be redirected back to the redirect_url or the login_return endpoint.
+      operationId: spiffworkflow_backend.routes.authentication_controller.login
+      tags:
+        - Authentication
+      responses:
+        "302":
+          description: Redirects to authentication server for login
+  /login_return:
+    parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: session_state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: error
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: error_description
+        in: query
+        required: false
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.authentication_controller.login_return
+      tags:
+        - Authentication
+      responses:
+        "200":
+          description: Test Return Response
+  /logout:
+    parameters:
+      - name: id_token
+        in: query
+        required: true
+        description: The ID token to invalidate
+        schema:
+          type: string
+      - name: redirect_url
+        in: query
+        required: false
+        description: URL to redirect to after logout
+        schema:
+          type: string
+      - name: authentication_identifier
+        in: query
+        required: true
+        description: Identifier of the authentication method being used
+        schema:
+          type: string
+      - name: backend_only
+        in: query
+        required: false
+        description: If true, only logout from the backend without redirecting to the authentication server
+        schema:
+          type: boolean
+          default: false
+    get:
+      operationId: spiffworkflow_backend.routes.authentication_controller.logout
+      summary: Logout authenticated user
+      description: Logs out the user and optionally redirects to the authentication server's logout endpoint
+      tags:
+        - Authentication
+      responses:
+        "302":
+          description: Redirects to authentication server logout or redirect_url
+        "200":
+          description: Successful logout (backend_only mode)
+  /logout_return:
+    get:
+      operationId: spiffworkflow_backend.routes.authentication_controller.logout_return
+      summary: Logout authenticated user
+      tags:
+        - Authentication
+      responses:
+        "200":
+          description: Logout Authenticated User
+
+  /login_with_access_token:
+    parameters:
+      - name: authentication_identifier
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.authentication_controller.login_with_access_token
+      summary: Authenticate user for API access with an openid token already posessed.
+      tags:
+        - Authentication
+      responses:
+        "200":
+          description: "Returns ok: true if user successfully logged in."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /script-assist/enabled:
+    get:
+      operationId: spiffworkflow_backend.routes.script_assist_controller.enabled
+      summary: Returns value of SCRIPT_ASSIST_ENABLED
+      tags:
+        - AI Tools
+      responses:
+        "200":
+          description: Returns if AI script should be enabled in UI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /script-assist/process-message:
+    post:
+      operationId: spiffworkflow_backend.routes.script_assist_controller.process_message
+      summary: Send natural language message in for processing by AI service
+      tags:
+        - AI Tools
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                query:
+                  type: string
+                  description: The natural language message to be processed.
+      responses:
+        "200":
+          description: Send back AI service response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /status:
+    get:
+      operationId: spiffworkflow_backend.routes.health_controller.status
+      summary: Returns server status and frontend access permission
+      description: Checks if the server is running and whether the current user (if authenticated) has permission to access the frontend
+      tags:
+        - Liveness
+        - Status
+      responses:
+        "200":
+          description: Server is running with status information
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - can_access_frontend
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                    description: Server status indicator
+                  can_access_frontend:
+                    type: boolean
+                    example: true
+                    description: Whether the authenticated user has permission to access the frontend
+
+  /debug/test-raise-error:
+    post:
+      operationId: spiffworkflow_backend.routes.debug_controller.test_raise_error
+      summary: Returns an unhandled exception that should notify sentry, if sentry is configured
+      tags:
+        - Status
+      responses:
+        "500":
+          description: The server raises a test error as expected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /debug/url-info:
+    get:
+      operationId: spiffworkflow_backend.routes.debug_controller.url_info
+      summary: Returns information about the url of the application
+      tags:
+        - Status
+      responses:
+        "200":
+          description: Returns url info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /debug/version-info:
+    get:
+      operationId: spiffworkflow_backend.routes.debug_controller.version_info
+      summary: Returns information about the version of the application
+      tags:
+        - Status
+      responses:
+        "200":
+          description: Returns version info if it exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /version-info:
+    get:
+      operationId: spiffworkflow_backend.routes.public_controller.version_info
+      summary: Returns minimal version information for the application
+      tags:
+        - Status
+      responses:
+        "200":
+          description: Returns selected OCI image metadata from version_info.json when available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionInfo"
+
+  /debug/process-instance-with-most-tasks:
+    get:
+      operationId: spiffworkflow_backend.routes.debug_controller.process_instance_with_most_tasks
+      summary: Returns the recent process instance with the most tasks and the count
+      description: Considers only the most recent 10,000 process instance IDs so the endpoint remains bounded for monitoring.
+      tags:
+        - Status
+      responses:
+        "200":
+          description: Returns process instance ID, task count, and the recent ID window scope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DebugProcessInstanceWithMostTasks"
+        "404":
+          description: No recent process instances with tasks were found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /debug/celery-backend-results/{process_instance_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: include_all_failures
+        in: query
+        required: false
+        schema:
+          type: boolean
+    get:
+      operationId: spiffworkflow_backend.routes.debug_controller.celery_backend_results
+      summary: Returns the results from the celery backend for a process instance
+      tags:
+        - Status
+      responses:
+        "200":
+          description: Returns results.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /onboarding:
+    get:
+      operationId: spiffworkflow_backend.routes.onboarding_controller.get_onboarding
+      summary: Returns information about the next onboarding to show
+      tags:
+        - Status
+      responses:
+        "200":
+          description: Returns info about the next onboarding to show if it exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /active-users/updates/{last_visited_identifier}:
+    parameters:
+      - name: last_visited_identifier
+        in: path
+        required: true
+        description: The identifier for the last visited page for the user.
+        schema:
+          type: string
+    post:
+      tags:
+        - Active User
+      operationId: spiffworkflow_backend.routes.active_users_controller.active_user_updates
+      summary: An SSE (Server Sent Events) endpoint that returns what users are also currently viewing the same page as you.
+      responses:
+        "200":
+          description: list of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /active-users/unregister/{last_visited_identifier}:
+    parameters:
+      - name: last_visited_identifier
+        in: path
+        required: true
+        description: The identifier for the last visited page for the user.
+        schema:
+          type: string
+    post:
+      tags:
+        - Active User
+      operationId: spiffworkflow_backend.routes.active_users_controller.active_user_unregister
+      summary: Unregisters a user from a page. To be used when the /active-users/updates endpoint is closed.
+      responses:
+        "200":
+          description: The current user has unregistered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-groups:
+    parameters:
+      - name: process_group_identifier
+        in: query
+        required: false
+        description: Optional parameter to filter by a single group
+        schema:
+          type: string
+      - name: filter_runnable_by_user
+        in: query
+        required: false
+        description: Get only the process models that the user can run
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of groups to show per page. Defaults to 10.
+        schema:
+          type: integer
+    get:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.process_group_list
+      summary: get list
+      tags:
+        - Process Groups
+      responses:
+        "200":
+          description: An array of process groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessGroup"
+    post:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.process_group_create
+      summary: Add process group
+      tags:
+        - Process Groups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessGroup"
+      responses:
+        "201":
+          description: Processs Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessGroup"
+
+  /process-groups/{modified_process_group_id}:
+    parameters:
+      - name: modified_process_group_id
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+    # process_group_show
+    get:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.process_group_show
+      summary: Returns a single process group
+      tags:
+        - Process Groups
+      responses:
+        "200":
+          description: Processs Group.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessGroup"
+    delete:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.process_group_delete
+      summary: Deletes a single process group
+      tags:
+        - Process Groups
+      responses:
+        "200":
+          description: The process group was deleted.
+    put:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.process_group_update
+      summary: Updates a single process group
+      tags:
+        - Process Groups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessGroup"
+      responses:
+        "200":
+          description: Process group updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessGroup"
+
+  /process-groups/{modified_process_group_identifier}/move:
+    parameters:
+      - name: modified_process_group_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+      - name: new_location
+        in: query
+        required: true
+        description: the new location, as an existing process group id
+        schema:
+          type: string
+    put:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.process_group_move
+      summary: returns the new group
+      tags:
+        - Process Groups
+      responses:
+        "200":
+          description: Process Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessGroup"
+
+  /process-groups/{modified_process_group_id}/messages/{source_message_identifier}/move:
+    parameters:
+      - name: modified_process_group_id
+        in: path
+        required: true
+        description: The unique id of the source process group.
+        schema:
+          type: string
+      - name: source_message_identifier
+        in: path
+        required: true
+        description: The identifier of the message definition to move.
+        schema:
+          type: string
+    put:
+      operationId: spiffworkflow_backend.routes.process_groups_controller.move_message_definition
+      summary: Move a message definition from one process group to another
+      tags:
+        - Process Groups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Process Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessGroup"
+
+  /upsearch-locations:
+    parameters:
+      - name: location
+        in: query
+        required: false
+        description: The location to perform the upsearch
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.upsearch_controller.upsearch_locations
+      summary: Returns upsearch locations for the given location
+      tags:
+        - Upsearch
+      responses:
+        "200":
+          description: Upsearch Locations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Locations"
+
+  /process-models/stats:
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_stats
+      summary: Return instance count and last run time per process model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: A mapping of process model identifiers to their stats
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /process-models:
+    parameters:
+      - name: process_group_identifier
+        in: query
+        required: false
+        description: The group containing the models we want to return
+        schema:
+          type: string
+      - name: recursive
+        in: query
+        required: false
+        description: Get all sub process models recursively if true
+        schema:
+          type: boolean
+      - name: filter_runnable_by_user
+        in: query
+        required: false
+        description: Get only the process models that the user can run
+        schema:
+          type: boolean
+      - name: include_parent_groups
+        in: query
+        required: false
+        description: Get the display names for the parent groups as well
+        schema:
+          type: boolean
+      - name: group_by_process_group
+        in: query
+        required: false
+        description: Returns a list of process_groups instead which include the process models. Useful alongside filter_runnable_by_user.
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of models to show per page. Defaults to 10.
+        schema:
+          type: integer
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_list
+      summary: Return a list of process models for a given process group
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Successfully return the requested models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessModel"
+
+  /process-models/{modified_process_group_id}:
+    parameters:
+      - name: modified_process_group_id
+        in: path
+        required: true
+        description: modified id of an existing process group
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_create
+      summary: Creates a new process model with the given parameters.
+      tags:
+        - Process Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessModel"
+      responses:
+        "201":
+          description: Process model created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+
+  /process-models/{modified_process_model_identifier}/copy:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: the modified process model id
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_copy
+      summary: Creates a new process model with the given parameters.
+      tags:
+        - Process Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessModelCopyRequest"
+      responses:
+        "201":
+          description: Process model copied successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+
+  /process-model-natural-language/{modified_process_group_id}:
+    parameters:
+      - name: modified_process_group_id
+        in: path
+        required: true
+        description: modified id of an existing process group
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_create_with_natural_language
+      summary: Creates a new process model with the given parameters.
+      tags:
+        - Process Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessModel"
+      responses:
+        "201":
+          description: Process model created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+
+  /process-model-import/{modified_process_group_id}:
+    parameters:
+      - name: modified_process_group_id
+        in: path
+        required: true
+        description: modified id of an existing process group
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_model_import_controller.process_model_import
+      summary: Import a process model from a GitHub URL
+      tags:
+        - Process Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - repository_url
+              properties:
+                repository_url:
+                  type: string
+                  description: The GitHub URL to the repository or directory containing the process model
+                  example: "https://github.com/sartography/example-process-models/tree/main/examples/0-1-minimal-example"
+      responses:
+        "201":
+          description: Process model imported successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  process_model:
+                    $ref: "#/components/schemas/ProcessModel"
+                  import_source:
+                    type: string
+                    description: The source URL from which the model was imported
+
+  /process-model-tests/run/{modified_process_model_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The process_model_id, modified to replace slashes (/)
+        schema:
+          type: string
+      - name: test_case_file
+        in: query
+        required: false
+        description: The name of the test case file to run
+        schema:
+          type: string
+      - name: test_case_identifier
+        in: query
+        required: false
+        description: The name of the test case file to run
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_test_run
+      summary: Run a test for a process model
+      tags:
+        - Process Model Tests
+      responses:
+        "200":
+          description: Test results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /process-model-tests/create/{modified_process_model_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The process_model_id, modified to replace slashes (/)
+        schema:
+          type: string
+      - name: test_case_identifier
+        in: query
+        required: false
+        description: The name of the test case file to run
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_test_generate
+      summary: Create a bpmn unit test from a process instance
+      tags:
+        - Process Model Tests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                process_instance_id:
+                  $ref: "#/components/schemas/ProcessInstanceId"
+                test_case_identifier:
+                  description: The name for the new test case
+                  type: string
+                  nullable: true
+      responses:
+        "201":
+          description: The generated bpmn unit test
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /process-models/{modified_process_model_identifier}/files:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The process_model_id, modified to replace slashes (/)
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_file_create
+      summary: Add a new workflow spec file
+      tags:
+        - Process Model Files
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Metadata about the uploaded file, but not the file content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/File"
+
+  /process-models/{modified_process_model_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: the modified process model id
+        schema:
+          type: string
+      - name: include_file_references
+        in: query
+        required: false
+        description: include all file references in the return
+        schema:
+          type: boolean
+      - name: include_file_contents
+        in: query
+        required: false
+        description: include file contents inline
+        schema:
+          type: boolean
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_show
+      summary: Returns a single process model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Workflow spec.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+    put:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_update
+      summary: Modifies an existing process model with the given parameters.
+      tags:
+        - Process Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessModel"
+      responses:
+        "200":
+          description: Process model updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+    delete:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_delete
+      summary: Removes an existing process model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: The process model has been removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-models/{modified_process_model_identifier}/move:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: the modified process model id
+        schema:
+          type: string
+      - name: new_location
+        in: query
+        required: true
+        description: the new location for the process model, as a process group id
+        schema:
+          type: string
+    put:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_move
+      summary: returns the new model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Process Model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+
+  /process-model-publish/{modified_process_model_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: the modified process model id
+        schema:
+          type: string
+      - name: branch_to_update
+        in: query
+        required: false
+        description: the name of the branch we want to merge into
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_publish
+      summary: Merge changes from this model to another branch.
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: The process model was published.
+          content:
+            application/json:
+              schema:
+                type: string
+
+  /processes/callers/{bpmn_process_identifiers}:
+    parameters:
+      - name: bpmn_process_identifiers
+        in: path
+        required: true
+        description: the bpmn process identifiers/ids (not the names with spaces and not the process model identifiers)
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+    get:
+      operationId: spiffworkflow_backend.routes.process_api_blueprint.process_caller_list
+      summary: Return a list of information about all processes that call the provided process id
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Successfully return the requested calling processes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Process"
+
+  /processes:
+    get:
+      operationId: spiffworkflow_backend.routes.process_api_blueprint.process_list
+      summary: Return a list of all processes (not just primary process of a process model)
+      description: Returns all BPMN process definitions from all process models. Useful for finding processes for call activities.
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Array of BPMN process definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/Process"
+                    - type: object
+                      properties:
+                        relative_location:
+                          type: string
+                          description: The process group location relative to root
+                          example: "misc/qa/bpmn-model-testing"
+                        properties:
+                          type: object
+                          description: Additional process properties
+                          properties:
+                            has_lanes:
+                              type: boolean
+                            is_primary:
+                              type: boolean
+                            is_executable:
+                              type: boolean
+
+  /github-webhook-receive:
+    post:
+      operationId: spiffworkflow_backend.routes.webhooks_controller.github_webhook_receive
+      summary: receives push webhooks from github so we can keep our process model repo up to date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      tags:
+        - git
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /webhook:
+    post:
+      operationId: spiffworkflow_backend.routes.webhooks_controller.webhook
+      summary: receives webhooks from external systems and runs a process model using the data received from the caller so arbitrary handling can be achieved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      tags:
+        - git
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instances/for-me:
+    parameters:
+      - name: process_model_identifier
+        in: query
+        required: false
+        description: The unique id of an existing process model.
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_list_for_me
+      summary: Returns a list of process instances that are associated with me.
+      tags:
+        - Process Instances
+      requestBody:
+        description: Report dictionary to use.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                report_metadata:
+                  $ref: "#/components/schemas/ReportMetadata"
+              required:
+                - report_metadata
+      responses:
+        "200":
+          description: Process instances matching the report criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report_metadata:
+                    $ref: "#/components/schemas/ReportMetadata"
+                  results:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Workflow"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                  report_hash:
+                    type: string
+                    description: Hash reference for this report metadata
+
+  /process-instances:
+    parameters:
+      - name: process_model_identifier
+        in: query
+        required: false
+        description: The unique id of an existing process model.
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_list
+      summary: Returns a list of process instances.
+      tags:
+        - Process Instances
+      requestBody:
+        $ref: "#/components/requestBodies/ProcessInstanceList"
+      responses:
+        "200":
+          $ref: "#/components/responses/ProcessInstanceList"
+
+  /process-instance-list/{modified_process_model_or_group_identifier}:
+    parameters:
+      - name: modified_process_model_or_group_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model or process group. A process group includes all process models under it.
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of items to return per page. Defaults to 100.
+        schema:
+          type: integer
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_list_for_process_model_or_group
+      summary: Returns a list of process instances for a process model or process group. Report filters cannot widen the list beyond that process model or process group.
+      tags:
+        - Process Instances
+      requestBody:
+        $ref: "#/components/requestBodies/ProcessInstanceList"
+      responses:
+        "200":
+          $ref: "#/components/responses/ProcessInstanceList"
+
+  /extensions:
+    get:
+      operationId: spiffworkflow_backend.routes.extensions_controller.extension_list
+      summary: Returns the list of available extensions
+      description: Gets all process models configured as extensions, including their files and UI schema definitions
+      tags:
+        - Extensions
+      responses:
+        "200":
+          description: Array of extension process models with file contents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessModel"
+
+  /extensions/{modified_process_model_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model.
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.extensions_controller.extension_show
+      summary: Returns the metadata for a given extension
+      tags:
+        - Extensions
+      responses:
+        "200":
+          description: Resulting extension metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessModel"
+    post:
+      operationId: spiffworkflow_backend.routes.extensions_controller.extension_run
+      summary: Run an extension for a given process model
+      tags:
+        - Extensions
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              nullable: true
+              type: object
+      responses:
+        "200":
+          description: Resulting task data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /extensions-get-data/{query_params}:
+    parameters:
+      - name: query_params
+        in: path
+        required: true
+        description: The params required to run the extension. The first parameter must be the modified_process_model_identifier of the extension to run.
+        schema:
+          type: string
+          format: path
+    get:
+      operationId: spiffworkflow_backend.routes.extensions_controller.extension_get_data
+      summary: Returns the metadata for a given extension
+      tags:
+        - Extensions
+      responses:
+        "200":
+          description: Resulting extension metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /process-models/{modified_process_model_identifier}/script-unit-tests:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.script_unit_tests_controller.script_unit_test_create
+      summary: Create script unit test based on given criteria
+      tags:
+        - Script Unit Test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - bpmn_task_identifier
+              properties:
+                bpmn_task_identifier:
+                  type: string
+                  nullable: false
+                  description: The bpmn identifier for the task
+                input_json:
+                  type: object
+                  nullable: true
+                  description: The input json for the initial state
+                previous_task_guid:
+                  type: string
+                  nullable: true
+                  description: Source task to get the input json from if not using input_json
+                expected_output_json:
+                  type: object
+                  nullable: true
+                  description: The expected output json after the script runs
+                task_guid:
+                  type: string
+                  nullable: true
+                  description: Source task to get the expected output json from if not using expected_output_json
+      responses:
+        "200":
+          description: Script Unit Test Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-models/{modified_process_model_identifier}/script-unit-tests/run:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.script_unit_tests_controller.script_unit_test_run
+      summary: Run a given script unit test.
+      tags:
+        - Script Unit Test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: Script Unit Test Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /process-instances/{modified_process_model_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_create
+      summary: Creates an process instance from a process model and returns the instance
+      tags:
+        - Process Instances
+      requestBody:
+        # this call does not actually need a body, but the lack of requestBody causes connexion
+        # to mess up and not pass bodies through where it's supposed to, such as a POST to /process-instances/reports.
+        # so add an optional one here to hopefully get us past that.
+        required: false
+        content:
+          application/json:
+            schema:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "201":
+          description: Workflow generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  # before the {process_instance_id} routes below: they take strings, so they would match "reports/columns"
+  /process-instances/reports/columns:
+    parameters:
+      - name: process_model_identifier
+        in: query
+        required: false
+        description: The process model identifier to filter by
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_report_column_list
+      summary: Returns all available columns for a process instance report, including custom metadata
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Available columns for process instance reports.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportMetadataColumn"
+
+  /process-instances/for-me/{modified_process_model_identifier}/{process_instance_id}/task-info:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: process_identifier
+        in: query
+        required: false
+        description: The identifier of the process to use for the diagram. Useful for displaying the diagram for a call activity.
+        schema:
+          type: string
+      - name: most_recent_tasks_only
+        in: query
+        required: false
+        description: If true, this wil return only the most recent tasks.
+        schema:
+          type: boolean
+      - name: bpmn_process_guid
+        in: query
+        required: false
+        description: The guid of the bpmn process to get the tasks for.
+        schema:
+          type: string
+      - name: to_task_guid
+        in: query
+        required: false
+        description: Get the tasks only up to the given guid.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_task_list_without_task_data_for_me
+      summary: returns the list of all user tasks associated with process instance without the task data
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /process-instances/{modified_process_model_identifier}/{process_instance_id}/task-info:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: process_identifier
+        in: query
+        required: false
+        description: The identifier of the process to use for the diagram. Useful for displaying the diagram for a call activity.
+        schema:
+          type: string
+      - name: most_recent_tasks_only
+        in: query
+        required: false
+        description: If true, this wil return only the most recent tasks.
+        schema:
+          type: boolean
+      - name: bpmn_process_guid
+        in: query
+        required: false
+        description: The guid of the bpmn process to get the tasks for.
+        schema:
+          type: string
+      - name: to_task_guid
+        in: query
+        required: false
+        description: Get the tasks only up to the given guid.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_task_list_without_task_data
+      summary: returns the list of all user tasks associated with process instance without the task data
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /process-instances/for-me/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: process_identifier
+        in: query
+        required: false
+        description: The identifier of the process to use for the diagram. Useful for displaying the diagram for a call activity.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_show_for_me
+      summary: Show information about a process instance that is associated with me
+      responses:
+        "200":
+          description: One Process Instance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /process-instances/find-by-id/{process_instance_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_find_by_id
+      summary: Find a process instance based on its id only
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: One Process Instance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /process-instances/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: process_identifier
+        in: query
+        required: false
+        description: The identifier of the process to use for the diagram. Useful for displaying the diagram for a call activity.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_show
+      summary: Show information about a process instance
+      responses:
+        "200":
+          description: One Process Instance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+    delete:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_delete
+      summary: Deletes a single process instance
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: The process instance was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instances/{modified_process_model_identifier}/{process_instance_id}/check-can-migrate:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The unique id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: target_bpmn_process_hash
+        in: query
+        required: false
+        description: The full bpmn process hash of the target version of the process model.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_check_can_migrate
+      summary: Checks if a given process instance can be migrated to the newest version of the process model.
+      responses:
+        "200":
+          description: The result
+          content:
+            application/json:
+              schema:
+                properties:
+                  can_migrate:
+                    type: boolean
+                    description: True if it can migrate and false if not.
+                  process_instance_id:
+                    $ref: "#/components/schemas/ProcessInstanceId"
+  /process-instances/{modified_process_model_identifier}/{process_instance_id}/run:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model identifyer
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: force_run
+        in: query
+        required: false
+        description: Force the process instance to run even if it has already been started.
+        schema:
+          type: boolean
+      - name: execution_mode
+        in: query
+        required: false
+        description: Either run in "synchronous" or "asynchronous" mode.
+        schema:
+          type: string
+          enum:
+            - synchronous
+            - asynchronous
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_run_deprecated
+      summary: DEPRECATED Run a process instance. Use /process-instance-run
+      deprecated: true
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Returns details about the workflows state and current task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /process-instance-run/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model identifyer
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: force_run
+        in: query
+        required: false
+        description: Force the process instance to run even if it has already been started.
+        schema:
+          type: boolean
+      - name: execution_mode
+        in: query
+        required: false
+        description: Either run in "synchronous" or "asynchronous" mode.
+        schema:
+          type: string
+          enum:
+            - synchronous
+            - asynchronous
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_run
+      summary: Run a process instance
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Returns details about the workflows state and current task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /process-instance-terminate/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_terminate
+      summary: Terminate a process instance
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Empty ok true response on successful termination.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instance-suspend/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_suspend
+      summary: Suspend a process instance
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Empty ok true response on successful suspension.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instance-resume/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_resume
+      summary: Resume a process instance
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Empty ok true response on successful resume.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instance-reset/{modified_process_model_identifier}/{process_instance_id}/{to_task_guid}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: to_task_guid
+        in: path
+        required: true
+        description: Get the tasks only up to the given guid.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_reset
+      summary: Reset a process instance to an earlier step
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Empty ok true response on successful reset.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instance-migrate/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: target_bpmn_process_hash
+        in: query
+        required: false
+        description: The full bpmn process hash of the target version of the process model.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_migrate
+      summary: Migrate a process instance to the new version of its process model.
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Empty ok true response on successful reset.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instances/reports:
+    parameters:
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    get:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_report_list
+      summary: Returns all process instance reports for process model
+      tags:
+        - Process Instances
+        - Process Instances Reports
+      responses:
+        "200":
+          description: Process Instance Report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessInstanceReport"
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_report_create
+      summary: Returns all process instance reports for process model
+      tags:
+        - Process Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "201":
+          description: The process instance report was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instances/report-metadata:
+    parameters:
+      - name: report_hash
+        in: query
+        required: false
+        description: The hash of a query that has been searched before.
+        schema:
+          type: string
+      - name: report_id
+        in: query
+        required: false
+        description: The unique id of an existing report.
+        schema:
+          type: integer
+      - name: report_identifier
+        in: query
+        required: false
+        description: Specifies the identifier of a report to use, if any
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_report_show
+      summary: Returns the metadata associated with a given report key. This favors report_hash over report_id and report_identifier.
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: Returns the report metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessInstanceReport"
+
+  /process-instances/reports/{report_id}:
+    parameters:
+      - name: report_id
+        in: path
+        required: true
+        description: The unique id of an existing report
+        schema:
+          type: integer
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    put:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_report_update
+      summary: Updates a process instance report
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: The process instance report was updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+    delete:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.process_instance_report_delete
+      summary: Delete a process instance report
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: The process instance report was delete.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-instances/unique-milestone-names:
+    get:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.unique_milestone_name_list
+      summary: Returns a list of all unique milestone names.
+      tags:
+        - Process Instances
+      parameters:
+        - name: with_relation_to_me
+          in: query
+          required: false
+          description: Limit milestone names to process instances related to the current user.
+          schema:
+            type: boolean
+        - name: process_model_identifier
+          in: query
+          required: false
+          description: Limit milestone names to the given process model identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of unique milestone names.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /process-models/{modified_process_model_identifier}/validate:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_validate
+      summary: Validate a given process model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Returns ok true if the process model validated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-models/{modified_process_model_identifier}/milestones:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_milestone_list
+      summary: Returns milestones for a process model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Returns the milestones for the process model.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  milestones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        bpmn_identifier:
+                          type: string
+                        bpmn_name:
+                          type: string
+                          nullable: true
+                        file:
+                          type: string
+                        task_type:
+                          type: string
+
+  /process-models/{modified_process_model_identifier}/human-task-definitions:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.get_human_task_definitions
+      summary: Returns human task definitions for a process model
+      tags:
+        - Process Models
+      responses:
+        "200":
+          description: Returns the human task definitions for the process model.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskDefinition"
+
+  /process-models/{modified_process_model_identifier}/files/{file_name}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - name: file_name
+        in: path
+        required: true
+        description: The id of the spec file
+        schema:
+          type: string
+      - name: file_contents_hash
+        in: query
+        required: false
+        description: Hash of the original file contents for optimistic locking. If provided, the update will only succeed if this hash matches the current file hash, preventing concurrent modification conflicts.
+        schema:
+          type: string
+          example: "0bd785d19b800380025d5a7819fee88833e145691683f1eabf33c24a8e2dbe97"
+    get:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_file_show
+      summary: Returns metadata about the file
+      tags:
+        - Process Model Files
+      responses:
+        "200":
+          description: Returns the file information requested.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/File"
+    put:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_file_update
+      summary: save the contents to the given file
+      tags:
+        - Process Model Files
+      requestBody:
+        description: Log Pagination Request
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Metadata about the uploaded file, but not the file content.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+    delete:
+      operationId: spiffworkflow_backend.routes.process_models_controller.process_model_file_delete
+      summary: Removes an existing process model file
+      tags:
+        - Process Model Files
+      responses:
+        "200":
+          description: The process model has been removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /tasks:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdQuery"
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        description: Sort tasks by human_task.id. Use -id for descending order. Defaults to -id.
+        schema:
+          type: string
+          enum:
+            - id
+            - "-id"
+          default: "-id"
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_list_my_tasks
+      summary: returns the list of ready or waiting tasks for a user
+      description: Gets all tasks assigned to or available to the current user, optionally filtered by process instance
+      responses:
+        "200":
+          description: Object containing results array and pagination information
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - results
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Task"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+
+  /tasks/for-my-open-processes:
+    parameters:
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_list_for_my_open_processes
+      summary: returns the list of tasks for given user's open process instances
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/for-me:
+    parameters:
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_list_for_me
+      summary: returns the list of tasks for given user's open process instances
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/for-my-groups:
+    parameters:
+      - name: user_group_identifier
+        in: query
+        required: false
+        description: The identifier of the group to get the tasks for
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_list_for_my_groups
+      summary: returns the list of tasks for given user's open process instances
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/completed-by-me/{process_instance_id}:
+    parameters:
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_list_completed_by_me
+      summary: returns the list of tasks for that the current user has completed
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/completed/{process_instance_id}:
+    parameters:
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_list_completed
+      summary: returns the list of human tasks that have been completed
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/progress/{process_instance_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      tags:
+        - Process Instances
+      operationId: spiffworkflow_backend.routes.tasks_controller.process_instance_progress
+      summary: returns the list of instructions that have been queued for a process instance.
+      responses:
+        "200":
+          description: list of task instructions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskInstructionsForEndUser"
+
+  /users/search:
+    parameters:
+      - name: username_prefix
+        in: query
+        required: true
+        description: The prefix of the user
+        schema:
+          type: string
+    get:
+      tags:
+        - Users
+      operationId: spiffworkflow_backend.routes.users_controller.user_search
+      summary: Returns a list of users that the search param
+      responses:
+        "200":
+          description: list of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/exists/by-username:
+    post:
+      tags:
+        - Users
+      operationId: spiffworkflow_backend.routes.users_controller.user_exists_by_username
+      summary: Returns a true if user exists by username.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: true if user exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /user-groups/for-current-user:
+    get:
+      tags:
+        - User Groups
+      operationId: spiffworkflow_backend.routes.users_controller.user_group_list_for_current_user
+      summary: Group identifiers for current logged in user
+      responses:
+        "200":
+          description: list of user groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /task-data/{modified_process_model_identifier}/{process_instance_id}/{task_guid}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of the task.
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_data_show
+      summary: Get task data for a single task.
+      tags:
+        - Process Instances
+      responses:
+        "200":
+          description: list of tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    put:
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_data_update
+      summary: Update the task data for requested instance and task
+      tags:
+        - Process Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: Task Updated Successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /task-assign/{modified_process_model_identifier}/{process_instance_id}/{task_guid}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of the task.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_assign
+      summary: Assign a given task to a list of additional users
+      tags:
+        - Process Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/User"
+      responses:
+        "200":
+          description: "ok: true"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /process-data/{category}/{modified_process_model_identifier}/{process_data_identifier}/{process_instance_id}:
+    parameters:
+      - name: category
+        in: path
+        required: true
+        description: The category of the data object.
+        schema:
+          type: string
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: process_data_identifier
+        in: path
+        required: true
+        description: The identifier of the process data.
+        schema:
+          type: string
+      - name: process_identifier
+        in: query
+        required: false
+        description: "DEPRECATED - only the bpmn_process_guid is needed now: The identifier of the process the data object is in."
+        schema:
+          type: string
+      - name: bpmn_process_guid
+        in: query
+        required: false
+        description: The guid of the bpmn process to get the data object for.
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_api_blueprint.process_data_show
+      summary: Fetch the process data value.
+      tags:
+        - Data Objects
+      responses:
+        "200":
+          description: Fetch succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /process-data-file-download/{modified_process_model_identifier}/{process_instance_id}/{process_data_identifier}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: process_data_identifier
+        in: path
+        required: true
+        description: The identifier of the process data.
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.process_api_blueprint.process_data_file_download
+      summary: Download the file referneced in the process data value.
+      tags:
+        - Data Objects
+      responses:
+        "200":
+          description: Fetch succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /send-event/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.send_bpmn_event
+      summary: Send a BPMN event to the process
+      tags:
+        - Process Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BpmnEvent"
+      responses:
+        "200":
+          description: Event Sent Successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          description: No task is waiting for the event. error_code is signal_not_accepted for a signal, else bpmn_event_not_accepted.
+
+  /task-complete/{modified_process_model_identifier}/{process_instance_id}/{task_guid}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified id of an existing process model
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of the task.
+        schema:
+          type: string
+    post:
+      operationId: spiffworkflow_backend.routes.tasks_controller.manual_complete_task
+      summary: Mark a task complete without executing it
+      tags:
+        - Process Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: Event Sent Successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /service-tasks:
+    get:
+      tags:
+        - Service Tasks
+      operationId: spiffworkflow_backend.routes.service_tasks_controller.service_task_list
+      summary: Gets all available service task connectors
+      responses:
+        "200":
+          description: All service task connectors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTask"
+
+  /authentications:
+    get:
+      tags:
+        - Authentications
+      operationId: spiffworkflow_backend.routes.service_tasks_controller.authentication_list
+      summary: Gets all available authentications from connector proxy
+      responses:
+        "200":
+          description: All authentications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTask"
+
+  /authentication/configuration:
+    get:
+      tags:
+        - Authentications
+      operationId: spiffworkflow_backend.routes.service_tasks_controller.authentication_configuration
+      summary: Gets authentication configurations
+      responses:
+        "200":
+          description: Authentication configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTask"
+    put:
+      operationId: spiffworkflow_backend.routes.service_tasks_controller.authentication_configuration_update
+      summary: Save the authentication configuration
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceTask"
+      responses:
+        "200":
+          description: Authentication configuration updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /authentication_begin/{service}/{auth_method}:
+    parameters:
+      - name: service
+        in: path
+        required: true
+        description: The name of the service
+        schema:
+          type: string
+      - name: auth_method
+        in: path
+        required: true
+        description: The method
+        schema:
+          type: string
+    get:
+      tags:
+        - Authentications
+      operationId: spiffworkflow_backend.routes.service_tasks_controller.authentication_begin
+      summary: Begin an external authentication
+      responses:
+        "200":
+          description: All authentications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTask"
+
+  /authentication_callback/{service}/{auth_method}:
+    parameters:
+      - name: service
+        in: path
+        required: true
+        description: The name of the service
+        schema:
+          type: string
+      - name: auth_method
+        in: path
+        required: true
+        description: The method
+        schema:
+          type: string
+      - name: response
+        in: query
+        required: false
+        description: The response
+        schema:
+          type: string
+      - name: token
+        in: query
+        required: false
+        description: The response
+        schema:
+          type: string
+      - name: code
+        in: query
+        required: false
+        description: The response
+        schema:
+          type: string
+      - name: code_challenge
+        in: query
+        required: false
+        description: The response
+        schema:
+          type: string
+      - name: code_challenge_method
+        in: query
+        required: false
+        description: The response
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        description: The response
+        schema:
+          type: string
+    get:
+      tags:
+        - Authentications
+      operationId: spiffworkflow_backend.routes.service_tasks_controller.authentication_callback
+      summary: Callback to backend
+      responses:
+        "200":
+          description: All authentications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTask"
+
+  /tasks/{process_instance_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: execute_tasks
+        in: query
+        required: false
+        description: If true, execute ready tasks on the process instance automatically. This causes the process to run forward until it reaches a user task or completes.
+        schema:
+          type: boolean
+          default: false
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.interstitial
+      summary: Get currently active task for a process instance
+      description: An SSE (Server Sent Events) endpoint that returns what tasks are currently active (running, waiting, or the final END event). Can optionally execute ready tasks automatically with execute_tasks=true.
+      responses:
+        "200":
+          description: Currently active task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/prepare-form:
+    post:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.prepare_form
+      summary: Pre-processes a form schema, ui schema, and data, useful for previewing a form
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Task"
+      responses:
+        "200":
+          description: Returns the same data structure provided, but after some replacements.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{process_instance_id}/instruction:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_with_instruction
+      summary: Gets the next task and its instructions
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{process_instance_id}/{task_guid}/task-instances:
+    parameters:
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_instance_list
+      summary: Gets all tasks that have the same bpmn identifier and are in the same bpmn process as the given task guid.
+      responses:
+        "200":
+          description: All relevant tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{process_instance_id}/{task_guid}:
+    parameters:
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: with_form_data
+        in: query
+        required: false
+        description: Include task data for forms
+        schema:
+          type: boolean
+      - name: execution_mode
+        in: query
+        required: false
+        description: Either run in "synchronous" or "asynchronous" mode.
+        schema:
+          type: string
+          enum:
+            - synchronous
+            - asynchronous
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_show
+      summary: Gets one task that a user wants to complete
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    put:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_submit
+      summary: Complete the task, submitting data as required.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "202":
+          description: "ok: true"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /tasks/{process_instance_id}/{task_guid}/save-draft:
+    parameters:
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    post:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_save_draft
+      summary: Update the draft form for this task
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "202":
+          description: "ok: true"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /tasks/{process_instance_id}/{task_guid}/callback:
+    parameters:
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique guid of a task.
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    put:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.service_task_submit_callback
+      summary: Complete a service task that was started and is awaiting completion through a callback.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: Callback accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTaskCallbackOutcome"
+        "400":
+          description: Callback failed or rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceTaskCallbackError"
+
+  /tasks/{process_instance_id}/{task_guid}/allows-guest:
+    parameters:
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.tasks_controller.task_allows_guest
+      summary: Gets checks if the given task allows guest login
+      responses:
+        "200":
+          description: Whether the task can be completed by a guest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskAllowsGuest"
+
+  # NOTE: this should probably be /process-instances instead
+  /tasks/{process_instance_id}/send-user-signal-event:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+    post:
+      operationId: spiffworkflow_backend.routes.process_instances_controller.send_user_signal_event
+      summary: Send a BPMN event to the process
+      tags:
+        - Process Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BpmnSignalEvent"
+      responses:
+        "200":
+          description: Event Sent Successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          description: No task is waiting for the signal. error_code is signal_not_accepted.
+
+  /process-model-schedules:
+    get:
+      tags:
+        - Process Models
+      operationId: spiffworkflow_backend.routes.process_model_schedules_controller.process_model_schedule_list
+      summary: The process models that cycle timer start events schedule, with their next run, soonest first.
+      responses:
+        "200":
+          description: The schedules
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /message-models:
+    get:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.messages_controller.message_model_list_from_root
+      summary: Get a list of message models from the root location
+      responses:
+        "200":
+          description: A list of message models with their correlation properties
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageModelListResponse"
+
+  /all-message-models:
+    get:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.messages_controller.message_model_list_all
+      summary: Get a list of all message models
+      responses:
+        "200":
+          description: A list of all message models with their correlation properties
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageModelListResponse"
+
+  /message-models/{relative_location}:
+    parameters:
+      - name: relative_location
+        in: path
+        required: true
+        description: The location of the message model relative to the root of the project, defaults to /
+        schema:
+          type: string
+    get:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.messages_controller.message_model_list
+      summary: Get a list of message models at the specified location
+      responses:
+        "200":
+          description: A list of message models with their correlation properties at the specified location and higher in the directory tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageModelListResponse"
+
+  /messages:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdQuery"
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of models to show per page. Defaults to 10.
+        schema:
+          type: integer
+    get:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.messages_controller.message_instance_list
+      summary: Get a list of message instances
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+    post:
+      operationId: spiffworkflow_backend.routes.messages_controller.message_instance_search
+      summary: Returns a list of message instances matching the search criteria
+      tags:
+        - Messages
+      requestBody:
+        description: Filtering criteria for search
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                process_model_identifier:
+                  type: string
+                  nullable: true
+                  description: Process Model
+                name:
+                  type: string
+                  nullable: true
+                  description: Message name identifier
+                message_type:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                  description: Send or receive message
+                status:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                  description: Message status
+                created_after:
+                  type: integer
+                  nullable: true
+                  description: Messages sent or received after timestamp
+                created_before:
+                  type: integer
+                  nullable: true
+                  description: Messages sent or received before timestamp
+      responses:
+        "200":
+          description: A filtered list of messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /messages/{modified_message_name}:
+    parameters:
+      - name: modified_message_name
+        in: path
+        required: true
+        description: The message_name, modified to replace slashes (/) with colons
+        schema:
+          type: string
+      - name: execution_mode
+        in: query
+        required: false
+        description: Either run in "synchronous" or "asynchronous" mode.
+        schema:
+          type: string
+          enum:
+            - synchronous
+            - asynchronous
+      - name: time_to_live_in_seconds
+        in: query
+        required: false
+        description: Seconds to buffer an unmatched message. A value of 0 means the message must match immediately; rejected messages may be retained with status not_accepted for audit and debugging.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 300
+      - name: message_instance_uuid
+        in: query
+        required: false
+        description: Caller-provided idempotency key. Required when time_to_live_in_seconds is greater than 0.
+        schema:
+          type: string
+          format: uuid
+          maxLength: 40
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    post:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.messages_controller.message_send
+      summary: Instantiate and run a given process model with a message start event matching given name
+      description: >-
+        Send the complete JSON body to a matching receiver or message start event.
+        SPIFFWORKFLOW_BACKEND_VALIDATE_MESSAGE_BODY_AGAINST_SCHEMA (default false) enables validation
+        against the nearest shared definition found by upsearch from the receiving process model.
+        Validation failures return 400 with error_code message_data_validation_error.
+        Buffered messages return 202 before validation; deferred rejections are recorded as
+        not_accepted with a failure_cause. Correlation expressions use the complete body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                properties:
+                  task_data:
+                    $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+                  process_instance:
+                    $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+        "202":
+          description: Message accepted and buffered until a matching receiver is available
+          content:
+            application/json:
+              schema:
+                properties:
+                  message_instance:
+                    $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /messages/{modified_message_name}/process-model:
+    parameters:
+      - name: modified_message_name
+        in: path
+        required: true
+        description: The message_name, modified to replace slashes (/) with colons
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.messages_controller.get_process_model_for_message
+      summary: Returns the process model for a given message name
+      tags:
+        - Messages
+      responses:
+        "200":
+          description: The process model associated with the message.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  process_model_identifier:
+                    type: string
+                  file_name:
+                    type: string
+
+  /public/messages/form/{modified_message_name}:
+    parameters:
+      - name: modified_message_name
+        in: path
+        required: true
+        description: The message_name, modified to replace slashes (/) with colons
+        schema:
+          type: string
+    get:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.public_controller.message_form_show
+      summary: Gets the form associated with the given message name.
+      responses:
+        "200":
+          description: The json schema form.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /public/messages/submit/{modified_message_name}:
+    parameters:
+      - name: modified_message_name
+        in: path
+        required: true
+        description: The message_name, modified to replace slashes (/) with colons
+        schema:
+          type: string
+      - name: execution_mode
+        in: query
+        required: false
+        description: Either run in "synchronous" or "asynchronous" mode.
+        schema:
+          type: string
+          enum:
+            - synchronous
+            - asynchronous
+    post:
+      tags:
+        - Messages
+      operationId: spiffworkflow_backend.routes.public_controller.message_form_submit
+      summary: Instantiate and run a given process model with a message start event matching given name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                properties:
+                  task_data:
+                    $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+                  process_instance:
+                    $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+
+  /public/tasks/{process_instance_id}/{task_guid}:
+    parameters:
+      - name: task_guid
+        in: path
+        required: true
+        description: The unique id of an existing process group.
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: execution_mode
+        in: query
+        required: false
+        description: Either run in "synchronous" or "asynchronous" mode.
+        schema:
+          type: string
+          enum:
+            - synchronous
+            - asynchronous
+    get:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.public_controller.form_show
+      summary: Gets one task that a user wants to complete
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    put:
+      tags:
+        - Tasks
+      operationId: spiffworkflow_backend.routes.public_controller.form_submit
+      summary: Update the form data for a tasks
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/AwesomeUnspecifiedPayload"
+      responses:
+        "200":
+          description: One task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "202":
+          description: "ok: true"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkTrue"
+
+  /logs/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The modified process model id
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of items to show per page. Defaults to 10.
+        schema:
+          type: integer
+      - name: events
+        in: query
+        required: false
+        description: Show the events view, which includes all log entries
+        schema:
+          type: boolean
+      - name: bpmn_name
+        in: query
+        required: false
+        description: The bpmn name of the task to search for.
+        schema:
+          type: string
+      - name: bpmn_identifier
+        in: query
+        required: false
+        description: The bpmn identifier of the task to search for.
+        schema:
+          type: string
+      - name: task_type
+        in: query
+        required: false
+        description: The task type of the task to search for.
+        schema:
+          type: string
+      - name: event_type
+        in: query
+        required: false
+        description: The type of the event to search for.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instance Events
+      operationId: spiffworkflow_backend.routes.process_instance_events_controller.log_list
+      summary: returns a list of logs associated with the process instance
+      responses:
+        "200":
+          description: list of logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessInstanceLog"
+
+  /process-instance-events/{modified_process_model_identifier}/{process_instance_id}/migration:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The process_model_id, modified to replace slashes (/)
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instance Events
+      operationId: spiffworkflow_backend.routes.process_instance_events_controller.process_instance_migration_event_list
+      summary: returns a list of migration events associated with the process instance
+      responses:
+        "200":
+          description: list of logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessInstanceLog"
+
+  /logs/typeahead-filter-values/{modified_process_model_identifier}/{process_instance_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The process_model_id, modified to replace slashes (/)
+        schema:
+          type: string
+      - name: task_type
+        in: query
+        required: false
+        description: The task type of the typehead filter values to get.
+        schema:
+          type: string
+    get:
+      tags:
+        - Process Instance Events
+      operationId: spiffworkflow_backend.routes.process_instance_events_controller.typeahead_filter_values
+      summary: returns a list of task types and event typs. useful for building log queries.
+      responses:
+        "200":
+          description: list of types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessInstanceLog"
+
+  /event-error-details/{modified_process_model_identifier}/{process_instance_id}/{process_instance_event_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProcessInstanceIdPath"
+      - name: modified_process_model_identifier
+        in: path
+        required: true
+        description: The process_model_id, modified to replace slashes (/)
+        schema:
+          type: string
+      - name: process_instance_event_id
+        in: path
+        required: true
+        description: the id of the process instance event
+        schema:
+          type: integer
+    get:
+      tags:
+        - Process Instance Events
+      operationId: spiffworkflow_backend.routes.process_instance_events_controller.error_detail_show
+      summary: returns the error details for a given process instance event.
+      responses:
+        "200":
+          description: list of types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessInstanceLog"
+
+  /secrets:
+    parameters:
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of items to show per page. Defaults to 10.
+        schema:
+          type: integer
+    post:
+      operationId: spiffworkflow_backend.routes.secrets_controller.secret_create
+      summary: Create a secret for a key and value
+      tags:
+        - Secrets
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Secret"
+      responses:
+        "201":
+          description: Secret created successfully
+          content:
+            application/json:
+              schema:
+                type: number
+    get:
+      operationId: spiffworkflow_backend.routes.secrets_controller.secret_list
+      summary: Return list of all secrets
+      tags:
+        - Secrets
+      responses:
+        "200":
+          description: list of secrets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Secret"
+
+  /secrets/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: The key we are using
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.secrets_controller.secret_show
+      summary: Return info about a secret for a key. Does not include the value.
+      tags:
+        - Secrets
+      responses:
+        "200":
+          description: We return a secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Secret"
+    delete:
+      operationId: spiffworkflow_backend.routes.secrets_controller.secret_delete
+      summary: Delete an existing secret
+      tags:
+        - Secrets
+      responses:
+        "204":
+          description: The secret is deleted
+        "401":
+          description: Unauthorized to delete secret
+        "404":
+          description: Secret does not exist
+    put:
+      operationId: spiffworkflow_backend.routes.secrets_controller.secret_update
+      summary: Modify an existing secret
+      tags:
+        - Secrets
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Secret"
+      responses:
+        "200":
+          description: Secret updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Secret"
+        "401":
+          description: Unauthorized to update secret
+        "404":
+          description: Secret does not exist
+
+  /secrets/show-value/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: The key we are using
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.secrets_controller.secret_show_value
+      summary: Return a secret value for a key
+      tags:
+        - Secrets
+      responses:
+        "200":
+          description: We return a secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Secret"
+
+  /permissions-check:
+    post:
+      operationId: spiffworkflow_backend.routes.process_api_blueprint.permissions_check
+      summary: Checks if current user has access to given list of target uris and permissions.
+      description: Batch permission check for multiple URIs and HTTP methods
+      tags:
+        - Permissions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - requests_to_check
+              properties:
+                requests_to_check:
+                  type: object
+                  description: Map of URIs to arrays of HTTP methods to check
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: string
+                  example:
+                    "/v1.0/process-groups":
+                      - "GET"
+                      - "POST"
+                    "/v1.0/data-stores":
+                      - "GET"
+      responses:
+        "200":
+          description: Result of permission checks
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - results
+                properties:
+                  results:
+                    type: object
+                    description: Map of URIs to method permission results (true if allowed, false if denied)
+                    additionalProperties:
+                      type: object
+                      additionalProperties:
+                        type: boolean
+                    example:
+                      "/v1.0/process-groups":
+                        "GET": true
+                        "POST": false
+                      "/v1.0/data-stores":
+                        "GET": true
+
+  /connector-proxy/typeahead/{category}:
+    parameters:
+      - name: category
+        in: path
+        required: true
+        description: The category for the typeahead search
+        schema:
+          type: string
+      - name: prefix
+        in: query
+        required: true
+        description: The prefix to search for
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: true
+        description: The maximum number of search results
+        schema:
+          type: integer
+    get:
+      operationId: spiffworkflow_backend.routes.connector_proxy_controller.typeahead
+      summary: Return type ahead search results
+      tags:
+        - Type Ahead
+      responses:
+        "200":
+          description: We return type ahead search results
+          #content:
+          #  - application/json
+
+  /data-stores:
+    parameters:
+      - name: process_group_identifier
+        in: query
+        required: false
+        description: Optional parameter to filter by a single group
+        schema:
+          type: string
+      - name: upsearch
+        in: query
+        required: false
+        description: Optional parameter to indicate if an upsearch should be performed
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: The number of groups to show per page. Defaults to 10.
+        schema:
+          type: integer
+    get:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_list
+      summary: Return a list of the data store objects.
+      description: Returns all data stores accessible to the user, optionally filtered by process group
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: Array of data store objects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - type
+                    - name
+                    - location
+                  properties:
+                    id:
+                      type: string
+                      description: Unique identifier for the data store
+                      example: "employees"
+                    clz:
+                      type: string
+                      description: Class name of the data store implementation
+                      example: "JSONDataStore"
+                    name:
+                      type: string
+                      description: Display name of the data store
+                      example: "Employees JSON"
+                    type:
+                      type: string
+                      description: Type of data store (json, kkv, etc.)
+                      example: "json"
+                    location:
+                      type: string
+                      description: Process group location where the data store is defined
+                      example: "misc/qa/data-store-tests"
+    post:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_create
+      summary: Create a new data store instance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataStore"
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: The newly created data store instance
+    put:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_update
+      summary: Update a data store instance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataStore"
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: The updated data store instance
+  /data-stores/types:
+    get:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_types
+      summary: Return a list of the data store types.
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: The list of currently defined data store types
+  /data-stores/{data_store_type}/{identifier}/items:
+    parameters:
+      - name: data_store_type
+        in: path
+        required: true
+        description: The type of datastore, such as "typeahead"
+        schema:
+          type: string
+      - name: identifier
+        in: path
+        required: true
+        description: The identifier of the datastore, such as "cities"
+        schema:
+          type: string
+      - name: location
+        in: query
+        required: false
+        description: The location of the data store
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: The page number to return. Defaults to page 1.
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: Number of items per page. Defaults to 100.
+        schema:
+          type: integer
+      - name: top_level_key
+        in: query
+        required: false
+        description: Filter KKV entries by top-level key (e.g. process instance ID). Can be used alone or with secondary_key.
+        schema:
+          type: string
+      - name: secondary_key
+        in: query
+        required: false
+        description: Filter KKV entries by secondary key (e.g. process model). Can be used alone or with top_level_key.
+        schema:
+          type: string
+      - name: paginate
+        in: query
+        required: false
+        description: Defaults to true. Pass false to return all entries unpaginated
+        schema:
+          type: boolean
+          default: true
+    get:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_item_list
+      summary: Returns a paginated list of the contents of a data store.
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: The requested data store.
+    delete:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_clear
+      summary: Clears all items of a data store.
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: A list of the data stored in the requested data store.
+    put:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_write_items
+      summary: Write entries into a KKV data store.
+      description: >
+        Upserts entries into a KKV data store. Body is a JSON object mapping top_level_key to {secondary_key: value}. Set a value to null to delete that entry. Set a top_level_key to null to delete all entries for that key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: Confirmation that the entries were written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+  /data-stores/{data_store_type}/{identifier}:
+    parameters:
+      - name: data_store_type
+        in: path
+        required: true
+        description: The type of datastore, such as "typeahead"
+        schema:
+          type: string
+      - name: identifier
+        in: path
+        required: true
+        description: The identifier of the datastore, such as "cities"
+        schema:
+          type: string
+      - name: process_group_identifier
+        in: query
+        required: true
+        description: The process group
+        schema:
+          type: string
+    get:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_show
+      summary: Returns a description of the data store.
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: The requested data store.
+    delete:
+      operationId: spiffworkflow_backend.routes.data_store_controller.data_store_delete
+      summary: Deletes the data store.
+      tags:
+        - Data Stores
+      responses:
+        "200":
+          description: The requested data store.
+
+components:
+  parameters:
+    ProcessInstanceIdPath:
+      name: process_instance_id
+      in: path
+      required: true
+      description: The id of a process instance. Its number, or its guid when SPIFFWORKFLOW_BACKEND_HIDE_NUMERIC_PROCESS_INSTANCE_IDS is on.
+      schema:
+        type: string
+    ProcessInstanceIdQuery:
+      name: process_instance_id
+      in: query
+      required: false
+      description: The id of a process instance. Its number, or its guid when SPIFFWORKFLOW_BACKEND_HIDE_NUMERIC_PROCESS_INSTANCE_IDS is on.
+      schema:
+        type: string
+  requestBodies:
+    ProcessInstanceList:
+      description: Report dictionary to use.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              report_metadata:
+                $ref: "#/components/schemas/ReportMetadata"
+            required:
+              - report_metadata
+  responses:
+    ProcessInstanceList:
+      description: Process instances matching the report criteria.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              report_metadata:
+                $ref: "#/components/schemas/ReportMetadata"
+              results:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workflow"
+              pagination:
+                $ref: "#/components/schemas/Pagination"
+              report_hash:
+                type: string
+                description: Hash reference for this report metadata
+  schemas:
+    ProcessInstanceId:
+      description: >-
+        The id of a process instance. Its number, or its guid when SPIFFWORKFLOW_BACKEND_HIDE_NUMERIC_PROCESS_INSTANCE_IDS
+        is on. null for an instance that has no guid yet.
+      oneOf:
+        - type: integer
+        # nullable on one branch only, so null matches exactly one
+        - type: string
+          nullable: true
+      example: 2
+    BpmnEvent:
+      type: object
+      description: A BPMN event that can be selected and sent from a waiting event-based gateway.
+      required:
+        - name
+        - typename
+      properties:
+        typename:
+          type: string
+          description: The serialized BPMN event definition type.
+          enum:
+            - ConditionalEventDefinition
+            - CycleTimerEventDefinition
+            - DurationTimerEventDefinition
+            - ErrorEventDefinition
+            - EscalationEventDefinition
+            - MessageEventDefinition
+            - SignalEventDefinition
+            - TimeDateEventDefinition
+        name:
+          type: string
+          nullable: true
+          description: The BPMN event name used to match a waiting event.
+        description:
+          type: string
+          nullable: true
+          description: The optional BPMN event description.
+        payload:
+          description: Optional JSON data delivered with a message event.
+          example:
+            message: message 1
+        expression:
+          type: string
+          nullable: true
+          description: The expression from a message, conditional, or timer event definition.
+        variable:
+          type: string
+          nullable: true
+          description: The process variable that receives an item-aware event payload.
+        code:
+          type: string
+          nullable: true
+          description: The code used to match an error or escalation event.
+
+    BpmnSignalEvent:
+      type: object
+      description: A signal event sent from a user task signal button.
+      required:
+        - name
+        - typename
+      properties:
+        typename:
+          type: string
+          enum:
+            - SignalEventDefinition
+        name:
+          type: string
+          nullable: true
+          description: The BPMN signal name used to match a waiting signal event.
+        description:
+          type: string
+          nullable: true
+          description: The optional BPMN signal description.
+        expression:
+          type: string
+          nullable: true
+          description: The signal payload expression from the BPMN definition.
+        variable:
+          type: string
+          nullable: true
+          description: The process variable that receives the signal payload.
+
+    Pagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Number of items on current page
+        total:
+          type: integer
+          description: Total number of items
+        pages:
+          type: integer
+          description: Total number of pages
+
+    MessageCorrelationProperty:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Unique identifier for the correlation property
+        retrieval_expression:
+          type: string
+          description: Expression used to retrieve the correlation value
+      required:
+        - identifier
+        - retrieval_expression
+
+    MessageModel:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Unique identifier for the message model
+        location:
+          type: string
+          description: Location path where the message model is defined
+        schema:
+          type: object
+          description: JSON schema defining the structure of the message payload
+        correlation_properties:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageCorrelationProperty"
+          description: List of correlation properties used for message correlation
+      required:
+        - identifier
+        - location
+        - schema
+        - correlation_properties
+
+    MessageModelListResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageModel"
+          description: List of message models
+      required:
+        - messages
+
+    ReportMetadataColumn:
+      type: object
+      properties:
+        Header:
+          type: string
+          description: Display name for the column
+        accessor:
+          type: string
+          description: Field name or key to access the data
+        filterable:
+          type: boolean
+          description: Whether this column can be filtered
+
+    ReportMetadataFilter:
+      type: object
+      properties:
+        field_name:
+          type: string
+          description: Name of the field to filter on
+        field_value:
+          description: Value to filter with (can be string, number, boolean, or null)
+          nullable: true
+          # The type is intentionally not defined to allow any type
+        operator:
+          type: string
+          description: Comparison operator to use (equals, contains, etc.)
+
+    ReportMetadata:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportMetadataColumn"
+          description: Columns to display in the report
+        filter_by:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportMetadataFilter"
+          description: Filters to apply to the report data
+        order_by:
+          type: array
+          items:
+            type: string
+          description: Fields to sort by, prefix with '-' for descending order
+    VersionInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          description: Value of org.opencontainers.image.version.
+          example: main-2026-05-12_17-59-26-6bfb694
+        revision:
+          type: string
+          description: Value of org.opencontainers.image.revision.
+          example: 6bfb694044244009fe3dd78ae987a9dbae218014
+        created:
+          type: string
+          description: Value of org.opencontainers.image.created.
+          example: "2026-05-12T17:59:27.226Z"
+    DebugProcessInstanceWithMostTasks:
+      type: object
+      required:
+        - process_instance_id
+        - task_count
+        - scope
+      properties:
+        process_instance_id:
+          type: integer
+          example: 1446041
+        task_count:
+          type: integer
+          example: 290
+        scope:
+          type: object
+          required:
+            - global
+            - process_instance_id_window
+            - min_process_instance_id
+          properties:
+            global:
+              type: boolean
+              example: false
+            process_instance_id_window:
+              type: integer
+              example: 10000
+            min_process_instance_id:
+              type: integer
+              example: 1436047
+    OkTrue:
+      properties:
+        ok:
+          type: boolean
+          example: true
+    ServiceTaskCallbackOutcome:
+      type: object
+      required:
+        - ok
+        - status
+        - process_model_identifier
+        - process_instance_id
+      properties:
+        ok:
+          type: boolean
+          example: true
+        status:
+          type: string
+          enum:
+            - completed
+            - retry_scheduled
+          example: completed
+        process_model_identifier:
+          type: string
+          example: test_group/retries
+        process_instance_id:
+          $ref: "#/components/schemas/ProcessInstanceId"
+        task_guid:
+          type: string
+          example: 88f9b549-5a29-483c-9f1e-10b7f534a258
+        retry_at:
+          type: integer
+          description: Unix timestamp in seconds when the retry is due.
+        retries_attempted:
+          type: integer
+          example: 0
+        retries_remaining:
+          type: integer
+          example: 3
+        max_retries:
+          type: integer
+          example: 3
+    ServiceTaskCallbackError:
+      type: object
+      required:
+        - type
+        - title
+        - detail
+        - status
+        - error_code
+        - message
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: unexpected_workflow_exception
+        detail:
+          type: string
+          example: Unexpected Workflow Error. Error executing Service Task.
+        status:
+          type: integer
+          example: 400
+        error_code:
+          type: string
+          example: unexpected_workflow_exception
+        message:
+          type: string
+          example: Unexpected Workflow Error. Error executing Service Task.
+    Locations:
+      properties:
+        locations:
+          type: array
+    User:
+      properties:
+        uid:
+          type: string
+        email_address:
+          type: string
+        display_name:
+          type: string
+        affiliation:
+          type: string
+        eppn:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        title:
+          type: string
+    DataStore:
+      properties:
+        id:
+          type: string
+          example: employees
+        name:
+          type: string
+          example: Emplyoees DataStore
+        type:
+          type: string
+          example: TypeaheadDataStore
+        description:
+          type: string
+          x-nullable: true
+          example: This data store contains all the employees
+        parent_group_id:
+          type: string
+          x-nullable: true
+          example: Optional parent group id to specify the location of this data store
+    Process:
+      properties:
+        identifier:
+          type: string
+        display_name:
+          type: string
+        process_group_id:
+          type: string
+        process_model_id:
+          type: string
+        type:
+          type: string
+        file_name:
+          type: string
+        has_lanes:
+          type: boolean
+        is_executable:
+          type: boolean
+        is_primary:
+          type: boolean
+    ProcessModel:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+        primary_process_id:
+          type: string
+          nullable: true
+    ProcessModelCopyRequest:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: The new process model identifier
+        display_name:
+          type: string
+          description: The display name for the copied model (optional - defaults to last segment of ID)
+    ProcessGroup:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+    File:
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: "random_fact.bpmn"
+        version:
+          type: integer
+        updated_at_in_seconds:
+          type: string
+          format: date_time
+          example: "2019-12-25T09:12:33.001Z"
+        type:
+          type: string
+        primary:
+          type: boolean
+        content_type:
+          type: string
+          example: "application/xml"
+        workflow_spec_id:
+          type: string
+          example: "random_fact"
+          x-nullable: true
+        file:
+          type: string
+    Workflow:
+      properties:
+        id:
+          $ref: "#/components/schemas/ProcessInstanceId"
+        status:
+          type: string
+          enum: ["new", "user_input_required", "waiting", "complete"]
+        navigation:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavigationItem"
+        next_task:
+          $ref: "#/components/schemas/Task"
+        workflow_spec_id:
+          type: string
+        spec_version:
+          type: string
+        is_latest_spec:
+          type: boolean
+        num_tasks_total:
+          type: integer
+        num_tasks_complete:
+          type: integer
+        num_tasks_incomplete:
+          type: integer
+
+      example:
+        id: 291234
+        status: "user_input_required"
+        workflow_spec_id: "random_fact"
+        spec_version: "v1.1 [22,23]"
+        is_latest_spec: True
+        next_task:
+          id: study_identification
+          name: Study Identification
+          title: IRB Review
+          documentation: "# Heading 1
+
+
+            Markdown documentation text goes here"
+          type: form
+          state: ready
+    TaskInstructionsForEndUser:
+      properties:
+        task_guid:
+          type: string
+        process_instance_id:
+          $ref: "#/components/schemas/ProcessInstanceId"
+        instruction:
+          type: string
+        timestamp:
+          type: number
+    TaskAllowsGuest:
+      properties:
+        allows_guest:
+          type: boolean
+    TaskDefinition:
+      properties:
+        id:
+          readOnly: true
+          type: string
+        bpmn_process_definition_id:
+          readOnly: true
+          type: number
+        bpmn_identifier:
+          type: string
+        bpmn_name:
+          type: string
+        typename:
+          type: string
+        properties_json:
+          type: object
+        updated_at_in_seconds:
+          type: number
+        created_at_in_seconds:
+          type: number
+
+    Task:
+      properties:
+        id:
+          readOnly: true
+          type: string
+          description: Task identifier (same as task_guid for consistency)
+        task_id:
+          type: string
+          description: Task identifier
+        task_guid:
+          type: string
+          description: Globally unique identifier for this task instance
+        task_name:
+          type: string
+          description: BPMN element name/ID
+        name:
+          type: string
+          description: Human-readable task name
+        task_title:
+          type: string
+          description: Display title for the task
+        title:
+          type: string
+          description: Display title (alias for task_title)
+        task_type:
+          type: string
+          description: Type of BPMN task (UserTask, ScriptTask, etc.)
+          example: "UserTask"
+        type:
+          type: string
+          description: Type of task
+        task_status:
+          type: string
+          description: Current status of the task
+          example: "READY"
+        state:
+          type: string
+          description: Task state
+        completed:
+          type: boolean
+          description: Whether the task has been completed
+        documentation:
+          type: string
+          description: Markdown documentation for the task
+        data:
+          type: object
+          description: Task data/variables
+        form_file_name:
+          type: string
+          nullable: true
+          description: JSON schema file name for the form
+        ui_form_file_name:
+          type: string
+          nullable: true
+          description: UI schema file name for the form
+        json_metadata:
+          type: object
+          description: Additional metadata stored as JSON
+        multi_instance_type:
+          type: string
+          enum: ["none", "looping", "parallel", "sequential"]
+        multi_instance_count:
+          type: number
+        multi_instance_index:
+          type: number
+        process_name:
+          type: string
+        process_instance_id:
+          $ref: "#/components/schemas/ProcessInstanceId"
+        process_model_identifier:
+          type: string
+          description: Identifier of the process model
+        process_model_display_name:
+          type: string
+          description: Display name of the process model
+        process_instance_status:
+          type: string
+          description: Current status of the process instance
+        bpmn_process_identifier:
+          type: string
+          description: BPMN process definition identifier
+        last_milestone_bpmn_name:
+          type: string
+          nullable: true
+          description: Name of the last milestone reached
+        last_milestone_bpmn_identifier:
+          type: string
+          nullable: true
+          description: >-
+            BPMN element id of the last milestone reached. Unique only within the BPMN file that defines the element,
+            which is the called process's file when the milestone is in a call activity.
+            When last_milestone_bpmn_name is "Started" or "Completed", this is the id of the unnamed start or end event.
+        potential_owner_usernames:
+          type: string
+          description: Comma-separated list of potential owner usernames
+        process_initiator_username:
+          type: string
+          description: Username of the user who started the process
+        lane_name:
+          type: string
+          nullable: true
+          description: BPMN lane name if task is in a lane
+        lane_assignment_id:
+          type: integer
+          nullable: true
+          description: ID of the lane assignment
+        actual_owner_id:
+          type: integer
+          nullable: true
+          description: User ID of the actual owner
+        completed_by_user_id:
+          type: integer
+          nullable: true
+          description: User ID of who completed the task
+        assigned_user_group_identifier:
+          type: string
+          nullable: true
+          description: Identifier of the assigned user group
+        created_at_in_seconds:
+          type: integer
+          description: Unix timestamp when task was created
+        updated_at_in_seconds:
+          type: integer
+          description: Unix timestamp when task was last updated
+        process_instance_summary:
+          type: string
+          nullable: true
+          description: Summary of the process instance
+        properties:
+          type: object
+          description: Additional task properties
+      example:
+        id: study_identification
+        name: Study Identification
+        title: IRB Review
+        documentation: "# Heading 1
+
+
+          Markdown documentation text goes here"
+        type: form
+        state: ready
+        form:
+          "key": "irb_review_form"
+          "fields":
+            - "id": "irb_review_type"
+              "type": "enum"
+              "label": "Select IRB Review Type"
+              "options":
+                - id: "emergency_use"
+                  name: "Emergency Use"
+                - id: "humanitarian_device"
+                  name: "Humanitarian Device"
+                - id: "non_human"
+                  name: "Non-Human"
+                - id: "non_uva_agent"
+                  name: "Non-UVA Agent"
+                - id: "exempt"
+                  name: "Exempt"
+                - id: "non_engaged"
+                  name: "Non-Engaged"
+                - id: "expedited"
+                  name: "Expedited"
+                - id: "full_board"
+                  name: "Full Board"
+              "default_value": "Full Board"
+              "validation":
+                - name: "required"
+                  config: "true"
+              "properties":
+                - id: "description"
+                  value: "Description text goes here"
+                - id: "help"
+                  value: "# Heading 1
+
+
+                    Markdown help text goes here"
+                - id: "required_expression"
+                  value: "model.my_boolean_field_id && model.my_enum_field_value !== 'something'"
+                - id: "hide_expression"
+                  value: "model.my_enum_field_value === 'something'"
+    NavigationItem:
+      properties:
+        id:
+          type: number
+          format: integer
+          example: 5
+        task_id:
+          type: string
+          format: uuid
+          example: "1234123uuid1234"
+        name:
+          type: string
+          example: "Task_Has_bananas"
+        description:
+          type: string
+          example: "Has Bananas?"
+        backtracks:
+          type: boolean
+          example: false
+        level:
+          type: integer
+          example: 1
+        indent:
+          type: integer
+          example: 2
+        child_count:
+          type: integer
+          example: 4
+        state:
+          type: string
+          enum:
+            [
+              "FUTURE",
+              "WAITING",
+              "READY",
+              "CANCELLED",
+              "COMPLETED",
+              "LIKELY",
+              "MAYBE",
+            ]
+          readOnly: true
+        is_decision:
+          type: boolean
+          example: False
+          readOnly: true
+        task:
+          $ref: "#/components/schemas/Task"
+    ServiceTask:
+      properties:
+        items:
+          type: array
+          $ref: "#/components/schemas/ServiceTaskConnector"
+          readOnly: true
+    ServiceTaskConnector:
+      properties:
+        id:
+          type: string
+          example: xero/CreateInvoice
+        parameters:
+          type: array
+          $ref: "#/components/schemas/ServiceTaskOperatorParameter"
+          readOnly: true
+    ServiceTaskOperatorParameter:
+      properties:
+        id:
+          type: string
+          example: client_id
+        type:
+          type: string
+          example: str
+        required:
+          type: boolean
+          example: false
+    Secret:
+      properties:
+        key:
+          description: The key of the secret we want to use
+          type: string
+          example: my_secret_key
+          nullable: false
+        value:
+          description: The value associated with the key
+          type: string
+          example: my_super_secret_value
+          nullable: false
+        user_id:
+          description: The id of the logged in user that updated this secret
+          type: number
+          example: 1
+          nullable: false
+    ProcessInstanceLog:
+      properties:
+        id:
+          description: The id of the log
+          type: number
+          example: 1
+          nullable: false
+        process_instance_id:
+          $ref: "#/components/schemas/ProcessInstanceId"
+        bpmn_process_identifier:
+          description: The id of the bpmn process element
+          type: string
+          example: Process_SimpleProcess
+          nullable: false
+        task:
+          description: The task identifier
+          type: number
+          example: 1234567890
+          nullable: false
+        message:
+          description: The msg returned in the log
+          type: string
+          example: Some message returned in the log
+          nullable: true
+        timestamp:
+          description: The timestamp returned in the log
+          type: number
+          example: 123456789.12345
+
+    ProcessInstanceReport:
+      properties:
+        id:
+          type: number
+          nullable: true
+          description: Unique identifier of the report
+        identifier:
+          type: string
+          nullable: true
+          description: String identifier for the report
+        name:
+          type: string
+          nullable: true
+          description: Display name of the report
+        report_metadata:
+          nullable: false
+          $ref: "#/components/schemas/ReportMetadata"
+          description: Metadata defining the report structure
+    # if we pass a payload and give it a field of the wrong type (say we pass a field with value null and it wants a string)
+    # it will fail validation and not pass the request to the controller. that is generally not desirable
+    # until we take a closer look at the schemas in here.
+    AwesomeUnspecifiedPayload:
+      type: "object"
+      additionalProperties: {}

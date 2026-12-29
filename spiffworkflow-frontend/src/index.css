@@ -1,0 +1,908 @@
+[data-theme='light'] {
+  --spiff-text-primary: #161616;
+  --spiff-text-secondary: #525252;
+  --spiff-text-muted: #777;
+  --spiff-surface: #fff;
+  --spiff-surface-muted: #f0f0f0;
+  --spiff-border: #ccc;
+  --spiff-error-text: #b71c1c;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --spiff-text-primary: #f5f5f5;
+  --spiff-text-secondary: #e0e0e0;
+  --spiff-text-muted: #bdbdbd;
+  --spiff-surface: #121212;
+  --spiff-surface-muted: #2b2b2b;
+  --spiff-border: #616161;
+  --spiff-error-text: #ff8a80;
+
+  color-scheme: dark;
+}
+
+body {
+  /* This prevents the annoying MUI select box layout shift */
+  overflow-y: auto !important;
+}
+
+.megacondensed {
+  padding-left: 0;
+  margin-left: 0;
+}
+
+/* defaults to 3rem, which isn't long sufficient for "elizabeth" */
+
+/* make this a little less prominent so the actual human beings completing tasks stand out */
+.system-user-log-entry {
+  color: #b0b0b0;
+  font-style: italic;
+}
+
+.selected-task-instance {
+  color: #b0b0b0;
+  font-style: italic;
+}
+
+[data-theme='light'] .system-user-log-entry,
+[data-theme='light'] .selected-task-instance {
+  color: #6e6e6e;
+}
+
+.app-root h1 {
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 36px;
+  margin-bottom: 1rem;
+  letter-spacing: 0.00938em;
+}
+
+.app-root h2 {
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 28px;
+  color: inherit;
+}
+
+.app-root h3 {
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 20px;
+  color: inherit;
+}
+
+.tag-within-dl {
+  color: inherit;
+  margin-left: -3px;
+}
+
+.spiff-breadcrumb .MuiBreadcrumbs-li a {
+  color: var(--spiff-text-secondary, #525252);
+  text-decoration: none;
+}
+
+.spiff-breadcrumb .MuiBreadcrumbs-li a:hover {
+  color: var(--spiff-text-secondary, #525252);
+  text-decoration: none;
+}
+
+.spiff-breadcrumb .MuiBreadcrumbs-li a:visited {
+  color: var(--spiff-text-secondary, #525252);
+  text-decoration: none;
+}
+
+.spiff-breadcrumb .MuiBreadcrumbs-li a:visited:hover {
+  color: var(--spiff-text-secondary, #525252);
+  text-decoration: none;
+}
+
+/* match normal link colors */
+
+/* make the colors black to make it easier to read */
+
+/* make the colors a little lighter black on hover
+ * so they match our normal scheme better
+ */
+
+/* position the close button at the top-right corner of the modal header */
+
+code {
+  font-family: source-code-pro, Menlo, Consolas, 'Courier New', monospace;
+}
+
+.app-logo {
+  height: 37px;
+  width: 152px;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.spiffworkflow-header-container {
+  margin-bottom: 2rem;
+}
+
+.active-task-highlight:not(.djs-connection) .djs-visual > :nth-child(1) {
+  fill: yellow !important;
+  opacity: 0.6;
+}
+
+.completed-task-highlight:not(.djs-connection) .djs-visual > :nth-child(1) {
+  fill: grey !important;
+  opacity: 0.4;
+}
+
+.cancelled-task-highlight:not(.djs-connection) .djs-visual > :nth-child(1) {
+  fill: blue !important;
+  opacity: 0.2;
+}
+
+.errored-task-highlight:not(.djs-connection) .djs-visual > :nth-child(1) {
+  fill: red !important;
+  opacity: 0.2;
+}
+
+.accordion-item-label {
+  vertical-align: middle;
+}
+
+.MuiBreadcrumbs-root.spiff-breadcrumb {
+  margin-bottom: 2rem;
+}
+
+.process-description {
+  margin-bottom: 2rem;
+}
+
+h1.with-icons {
+  margin-top: 5px;
+}
+
+h3.with-icons {
+  margin-top: 12px;
+}
+
+.with-icons {
+  margin-top: 10px;
+}
+
+.readme-container {
+  max-width: 640px;
+}
+
+dl {
+  display: block;
+  grid-template-columns: 35% 65%;
+  font-size: 14px;
+  line-height: 1.2rem;
+  padding-top: 9px;
+}
+
+dl dt {
+  display: inline-block;
+  font-weight: 600;
+  min-width: 6rem;
+}
+
+dl.metadata-display dt {
+  width: 7rem;
+  word-wrap: break-word;
+}
+
+dl dd {
+  display: inline-block;
+  padding-left: 1rem;
+}
+
+.smaller-text {
+  font-size: 14px;
+}
+
+.diagram-editor-canvas {
+  border: 1px solid #000000;
+  height: 78vh;
+  width: 90vw;
+  margin: 0 auto;
+}
+
+.with-bottom-margin {
+  margin-bottom: 1rem;
+}
+
+.user-profile-toggletip-content {
+  background-color: #393939;
+  color: #f4f4f4;
+  margin-right: 8px;
+  margin-top: -20px;
+}
+
+#user-profile-toggletip {
+  margin-top: 8px;
+  margin-right: 12px;
+}
+
+.user-profile-toggletip-button:hover {
+  background-color: #161616;
+}
+
+.with-top-margin {
+  margin-top: 1rem;
+}
+
+.with-extra-top-margin {
+  margin-top: 1.3rem;
+}
+
+.with-top-margin-for-label-next-to-text-input {
+  margin-top: 2.3rem;
+}
+
+.with-tiny-top-margin {
+  margin-top: 4px;
+}
+
+.with-top-margin-for-unit-test-name {
+  margin-top: 11px;
+}
+
+.with-large-bottom-margin {
+  margin-bottom: 3rem;
+}
+
+.with-tiny-bottom-margin {
+  margin-bottom: 4px;
+}
+
+.with-half-rem-bottom-margin {
+  margin-bottom: 0.5rem;
+}
+
+.with-half-rem-top-margin {
+  margin-top: 0.5rem;
+}
+
+.diagram-viewer-canvas {
+  border: 1px solid #000000;
+  height: 70vh;
+  width: 90vw;
+  margin: auto;
+}
+
+.container .nav-tabs {
+  margin-top: 1rem;
+}
+
+/* Markdown Tables */
+.markdown table {
+  color: var(--spiff-text-primary, #333);
+  background: var(--spiff-surface, white);
+  font-size: 12pt;
+  border-collapse: collapse;
+}
+
+.markdown table thead th,
+.markdown table tfoot th {
+  color: var(--spiff-text-muted, #777);
+  background: var(--spiff-surface-muted, rgba(0, 0, 0, 0.1));
+}
+
+.markdown table th,
+.markdown table td {
+  padding: 0.5rem;
+  border: 1px solid var(--spiff-border, lightgrey);
+}
+
+/* Zebra Table Style */
+.markdown tbody tr:nth-of-type(odd) {
+  background: color-mix(
+    in srgb,
+    var(--spiff-surface-muted, #f0f0f0) 55%,
+    transparent
+  );
+}
+
+.form-instructions {
+  margin-bottom: 10rem;
+}
+
+/* Json Web Form CSS Fix - Bootstrap now requries that each li have a "list-inline-item." Also have a PR
+in on this with the react-jsonschema-form repo. This is just a patch fix to allow date inputs to layout a little more cleanly */
+.list-inline > li {
+  display: inline-block;
+  padding-right: 5px;
+  padding-left: 5px;
+}
+
+.tile-data-store-content-container {
+  width: 320px;
+  height: 264px;
+  padding: 1rem;
+  position: relative;
+}
+
+.tile-data-store-display-name {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-size: 20px;
+  line-height: 28px;
+  color: inherit;
+  order: 0;
+}
+
+.tile-process-group-content-container {
+  width: 320px;
+  height: 264px;
+  padding: 1rem;
+  position: relative;
+}
+
+.tile-process-group-display-name {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-size: 20px;
+  line-height: 28px;
+  color: inherit;
+  order: 0;
+}
+
+.tile-title-top {
+  margin-bottom: 2rem;
+  font-size: 20px;
+  line-height: 28px;
+  color: inherit;
+  order: 0;
+}
+
+.tile-description {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.16px;
+  color: inherit;
+  order: 1;
+}
+
+.tile-process-group-children-count {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.16px;
+  color: inherit;
+  order: 1;
+}
+
+.tile-pin-bottom {
+  position: absolute;
+  bottom: 1rem;
+}
+
+.clear-left {
+  clear: left;
+}
+
+td.actions-cell {
+  width: 1rem;
+}
+
+.process-instance-list-table {
+  margin: 0;
+  padding: 0;
+}
+
+.process-instance-list-table button.button-tag {
+  max-width: calc(100% - 1rem);
+}
+
+.process-instance-table-header {
+  margin-bottom: 1rem;
+}
+
+.no-results-message {
+  font-style: italic;
+  font-size: 14px;
+}
+
+.data-table-description {
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.16px;
+  color: var(--spiff-text-secondary, #525252);
+  margin-bottom: 1rem;
+}
+
+.filter-icon {
+  text-align: right;
+  margin-right: 0px;
+}
+
+svg.green-icon {
+  fill: #198038;
+}
+
+svg.notification-icon {
+  margin-right: 1rem;
+}
+
+.failure-string {
+  color: red;
+}
+
+.filter-tag {
+  justify-content: left;
+  max-width: 8rem;
+  height: 2rem;
+}
+
+.filter-tag > span {
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-tag > span > span {
+  margin-right: 0.5px;
+}
+
+.vertical-spacer-to-allow-combo-box-to-expand-in-modal {
+  height: 250px;
+}
+
+/* lime green */
+.tag-type-green:hover {
+  background-color: #80ee90;
+}
+
+/* reset to initial modal css and avoid table specific css */
+
+/* Errors and notifications  */
+.error_info .error_title {
+  display: inline-block;
+  font-weight: lighter;
+  width: 100px;
+  text-align: right;
+  margin-right: 10px;
+}
+
+.error_info_small {
+  font-size: 0.8em;
+  color: var(--spiff-error-text, #550000);
+}
+
+.please-press-filter-button {
+  margin-bottom: 1rem;
+  font-weight: bold;
+}
+
+.user_instructions {
+  filter: opacity(1);
+  font-size: 1.2em;
+  margin: 15px 0;
+}
+
+.user_instructions_0 {
+  filter: opacity(1);
+  font-size: 1.2rem;
+  margin-bottom: 30px;
+}
+
+.user_instructions_1 {
+  filter: opacity(60%);
+  font-size: 1.1rem;
+}
+
+.user_instructions_2 {
+  filter: opacity(40%);
+  font-size: 1rem;
+}
+
+.user_instructions_3 {
+  filter: opacity(20%);
+  font-size: 9rem;
+}
+
+.user_instructions_4 {
+  filter: opacity(10%);
+  font-size: 8rem;
+}
+
+.user-list {
+  display: flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.user-circle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: bold;
+}
+
+.user-circle-for-list {
+  margin-right: 10px;
+}
+
+/* Randomize color assignment */
+.user-circle:nth-child(1) {
+  background-color: #8e8e8e;
+}
+
+.user-circle:nth-child(2) {
+  background-color: #a57c63;
+}
+
+.user-circle:nth-child(3) {
+  background-color: #8f7c7c;
+}
+
+.user-circle:nth-child(4) {
+  background-color: #9a927f;
+}
+
+.user-circle:nth-child(5) {
+  background-color: #5e5d5d;
+}
+
+.user-circle:nth-child(6) {
+  background-color: #676767;
+}
+
+.user-circle:nth-child(7) {
+  background-color: #6d7d6d;
+}
+
+.user-circle:nth-child(8) {
+  background-color: #7a7171;
+}
+
+.user-circle:nth-child(9) {
+  background-color: #837d63;
+}
+
+/* Default to first color if more than 10 users */
+.user-circle:nth-child(n + 11) {
+  background-color: #8e8e8e;
+}
+
+.version-info-column {
+  width: 50%;
+}
+
+/* From bootstrap _reboot.scss, people got used to this when we
+* had the bootstrap stylesheets, and they liked it.
+* Otherwise, the hr in the user profile dropdown shows up as a dot
+* and from markdown it's a little darker.
+*/
+hr {
+  border: 0;
+  border-top: 1px solid;
+  color: inherit;
+  margin: 1rem 0;
+  opacity: 0.25;
+}
+
+.primary-file-text-suffix {
+  font-style: italic;
+}
+
+.modal-dropdown {
+  height: 20rem;
+  width: auto;
+}
+
+.task-data-details-header {
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.explanatory-message {
+  font-style: italic;
+  font-size: 14px;
+}
+
+.indented-content {
+  margin-left: 1rem;
+}
+
+.hidden-form-for-autosave {
+  display: none;
+}
+
+div.json-schema {
+  display: flex;
+  flex-direction: column;
+}
+
+.my-completed-forms-header {
+  font-style: italic;
+}
+
+fieldset legend.header {
+  margin-bottom: 16px;
+}
+
+fieldset fieldset fieldset legend.header {
+  margin-bottom: 16px;
+}
+
+.fixed-width-container {
+  margin: auto;
+  justify-content: center;
+  overflow: visible;
+  /* border: 1px solid black; */
+}
+
+/*  media min-width 75 means: do the stuff in the block if the browser width is greater than 75 */
+@media (min-width: 75rem) {
+  .fixed-width-container {
+    max-width: 75rem;
+  }
+}
+
+.limited-width-for-readability,
+p,
+li,
+blockquote,
+hr {
+  max-width: 640px;
+}
+
+div[role='tabpanel'] p {
+  max-width: unset;
+}
+
+.app-root h1,
+.app-root h2,
+.app-root h3,
+.app-root h4,
+.app-root h5,
+.app-root h6 {
+  max-width: 640px;
+}
+
+.process-model-search-combobox li {
+  max-width: 100%;
+}
+
+div.markdown {
+  padding: 15px 0 15px 0;
+  overflow: visible;
+}
+
+div.markdown-collapsed {
+  max-height: 200px;
+  overflow: hidden;
+
+  --mask: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 1) 0,
+      rgba(0, 0, 0, 1) 40%,
+      rgba(0, 0, 0, 0) 95%,
+      rgba(0, 0, 0, 0) 0
+    )
+    100% 50% / 100% 100% repeat-x;
+
+  font: 2em/1.6em Arial;
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
+}
+
+.MuiContainer-root .wmde-markdown {
+  background-color: inherit;
+  color: inherit;
+}
+
+.wmde-markdown table {
+  width: fit-content;
+  overflow: auto;
+}
+
+.wmde-markdown ol {
+  list-style: decimal;
+}
+
+.wmde-markdown ul {
+  list-style: disc;
+}
+
+div.onboarding {
+  margin-bottom: 2rem;
+}
+
+.process-model-file-table {
+  width: 100%;
+  table-layout: fixed;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.process-model-file-table-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.login-button {
+  height: 48px;
+  width: 216px;
+  padding-right: 0px;
+  margin-right: 1rem;
+  margin-bottom: 1rem;
+}
+
+/*
+ * on the mockup, it looked like about 142px above the heading.
+ * we already have 32px, so adding the balance.
+*/
+.login-page-spacer {
+  padding-top: 110px;
+}
+
+.shortcut-key {
+  display: inline-block;
+  border: 1px solid var(--spiff-border, #ccc);
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin: 4px;
+  background-color: var(--spiff-surface-muted, #f0f0f0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  font-size: 14px;
+  color: var(--spiff-text-primary, #333);
+}
+
+.shortcut-description {
+  width: 50%;
+  /* Adjust width as needed */
+  float: left;
+  /* Floats the description to the left */
+  margin-top: 10px;
+}
+
+.shortcut-key-group {
+  width: 50%;
+  /* Adjust width as needed */
+  float: right;
+  /* Floats the keys to the right */
+  text-align: right;
+  /* Aligns text to the right within the container */
+}
+
+div.retrievalExpressionsForm {
+  border: 1px solid var(--spiff-border, #999);
+  border-radius: 15px;
+  background: var(--spiff-surface-muted, #ddd);
+  padding: 20px;
+  margin: 20px;
+}
+
+.task-instance-modal-row-item {
+  padding-top: 0.5rem;
+  font-size: 14px;
+}
+
+/* Utility classes to create horizontally centered stacks (to align icons etc) */
+.flex-align-horizontal-center {
+  display: flex;
+  align-items: center;
+}
+
+.flex-justify-end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gray-text {
+  color: var(--spiff-text-muted, gray);
+}
+
+.error-text-red {
+  color: var(--spiff-error-text, red);
+}
+.p-10 {
+  padding: 10px;
+}
+
+.p-top-10 {
+  padding-top: 10px;
+}
+
+.p-bottom-10 {
+  padding-bottom: 10px;
+}
+
+.p-left-10 {
+  padding-left: 10px;
+}
+
+.p-right-10 {
+  padding-right: 10px;
+}
+
+.m-10 {
+  margin: 10px;
+}
+
+.m-top-10 {
+  margin-top: 10px;
+}
+
+.m-bottom-10 {
+  margin-bottom: 10px;
+}
+
+.m-left-10 {
+  margin-left: 10px;
+}
+
+.m-right-10 {
+  margin-right: 10px;
+}
+
+.not-editable {
+  pointer-events: none;
+}
+
+.pi-show-new-tab-button {
+  position: relative;
+  left: 6px;
+}
+
+.diagram-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--spiff-border, #e3e6ea);
+  border-radius: 10px;
+  background: var(--spiff-surface, #fff);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  margin: 12px 0;
+}
+
+.diagram-toolbar__left {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+}
+
+.diagram-toolbar__right {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.diagram-action-bar {
+  margin: 0;
+}
+
+.diagram-zoom-controls {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .diagram-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .diagram-toolbar__right {
+    justify-content: flex-start;
+  }
+}
+
+[data-theme='dark'] .diagram-toolbar {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.reports-search-text-field {
+  min-width: 100%;
+}
+
+.wide-dialog .MuiPaper-root {
+  max-width: 100%;
+  min-width: 70%;
+}

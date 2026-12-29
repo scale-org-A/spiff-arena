@@ -1,0 +1,185 @@
+import {
+  Card,
+  Button,
+  Stack,
+  Typography,
+  CardActionArea,
+  CardContent,
+  CardActions,
+} from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+import { PointerEvent, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Subject, Subscription } from 'rxjs';
+import { modifyProcessIdentifierForPathParam } from '../../helpers';
+import { TimeAgo } from '../../helpers/timeago';
+import { ProcessModel, ProcessModelStats } from '../../interfaces';
+import {
+  processDescriptionSx,
+  truncateProcessDescription,
+} from './processDescription';
+
+const defaultStyle = {
+  ':hover': {
+    backgroundColor: 'background.bluegreylight',
+  },
+  padding: 2,
+  display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
+  position: 'relative',
+  border: '1px solid',
+  borderColor: 'borders.primary',
+  borderRadius: 2,
+};
+
+export default function ProcessModelCard({
+  model,
+  stream,
+  lastSelected,
+  onStartProcess,
+  onViewProcess,
+  stats,
+}: {
+  model: ProcessModel;
+  stream?: Subject<Record<string, any>>;
+  lastSelected?: Record<string, any>;
+  onStartProcess?: () => void;
+  onViewProcess?: () => void;
+  stats?: ProcessModelStats;
+}) {
+  const { t } = useTranslation();
+  const [selectedStyle, setSelectedStyle] =
+    useState<Record<string, any>>(defaultStyle);
+  const modelDescription = truncateProcessDescription(model.description);
+
+  const navigate = useNavigate();
+
+  const stopEventBubble = (e: PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
+  const handleStartProcess = (e: PointerEvent) => {
+    stopEventBubble(e);
+    if (onStartProcess) {
+      onStartProcess();
+    }
+    const modifiedProcessModelId = modifyProcessIdentifierForPathParam(
+      model.id,
+    );
+    navigate(`/${modifiedProcessModelId}/start`);
+  };
+
+  const handleViewProcess = (e: PointerEvent) => {
+    stopEventBubble(e);
+    if (onViewProcess) {
+      onViewProcess();
+    }
+    const modifiedProcessModelId = modifyProcessIdentifierForPathParam(
+      model.id,
+    );
+    navigate(`/process-models/${modifiedProcessModelId}`);
+  };
+
+  const handleClickStream = (item: Record<string, any>) => {
+    if (model.id === item.id) {
+      setSelectedStyle((prev) => ({
+        ...prev,
+        borderColor: 'primary.main',
+        borderWidth: 2,
+        boxShadow: 2,
+      }));
+
+      return;
+    }
+
+    setSelectedStyle({ ...defaultStyle });
+  };
+
+  /**
+   * Interesting one; when a group loads, it could be because the user
+   * clicked a model in a "non active" group in the tree. We claer the cards,
+   * expand the parent group of that selected model, and load the cards.
+   * By the time the cards are loaded, the clickstream that initiated the switch is past.
+   * So, pass in the last selected object from the tree,
+   * and on init (and only once), we check if this is the lastSelected model,
+   * if yes, highlight it.
+   */
+  let styleInit = false;
+  useEffect(() => {
+    if (!styleInit && lastSelected) {
+      handleClickStream(lastSelected);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      styleInit = true;
+    }
+  }, [lastSelected]);
+
+  let streamSub: Subscription;
+  useEffect(() => {
+    if (!streamSub && stream) {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      streamSub = stream.subscribe(handleClickStream);
+    }
+
+    return () => {
+      streamSub.unsubscribe();
+    };
+  }, [stream, selectedStyle]);
+  return (
+    <Card
+      elevation={0}
+      sx={selectedStyle}
+      onClick={(e) => handleViewProcess(e as unknown as PointerEvent)}
+      id={`card-${modifyProcessIdentifierForPathParam(model.id)}`}
+    >
+      <CardActionArea>
+        <CardContent>
+          <Stack gap={1} sx={{ height: '100%' }}>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 700 }}
+              data-testid={`process-model-card-${model.display_name}`}
+            >
+              {model.display_name}
+            </Typography>
+            <Typography
+              variant="caption"
+              title={model.description || undefined}
+              sx={{
+                ...processDescriptionSx,
+                fontWeight: 700,
+                color: 'text.secondary',
+              }}
+            >
+              {modelDescription || '--'}
+            </Typography>
+            {stats && (
+              <Typography
+                variant="caption"
+                sx={{ color: 'text.disabled', mt: 0.5 }}
+              >
+                {t('n_runs', { count: stats.instance_count })}
+                {stats.last_run_in_seconds
+                  ? ` · ${t('last_updated')} ${TimeAgo.inWords(
+                      stats.last_run_in_seconds,
+                    )}`
+                  : ''}
+              </Typography>
+            )}
+          </Stack>
+        </CardContent>
+      </CardActionArea>
+      <CardActions sx={{ mt: 'auto', p: 2 }}>
+        <Button
+          variant="contained"
+          color="primary"
+          size="small"
+          onClick={(e) => handleStartProcess(e as unknown as PointerEvent)}
+        >
+          {t('start_process')}
+        </Button>
+      </CardActions>
+    </Card>
+  );
+}
